@@ -1,0 +1,18 @@
+DIGITALER ESSENSPLAN - Schnellstart
+====================================
+1. Node.js (Version 18 oder neuer) installieren: https://nodejs.org
+2. In config.js bei "publicUrl" die echte Adresse eintragen und die Abteilungen anpassen.
+3. start.bat doppelklicken  ->  http://localhost:3000
+4. Einmalig als Administrator: autostart-einrichten.bat (Start beim Hochfahren)
+5. HTTPS einrichten (siehe Anleitung, Abschnitt 4, und Caddyfile.example)
+
+Wichtig beim Update vom alten Stand:
+- Die alte Datei digitaler_essensplan.html im Hauptordner und die alte config.js ersetzen/entfernen:
+  Die Oberflaeche liegt jetzt im Ordner public/ (nur dieser Ordner wird ausgeliefert).
+- Den Ordner data/ (Teilnehmer, Meldungen) und archiv/ behalten.
+- Alle Teilnehmer muessen sich einmal neu anmelden (neue Token). Bereits registrierte Konten ohne
+  Abteilung erscheinen unter "Ohne Abteilung"; Ausbilder koennen sie loeschen und neu per Einladungscode
+  ausstellen.
+- Ausfuehrliche Anleitung: Anleitung_Digitaler_Essensplan.docx
+
+Tests:  node tests/test.js     (Server)      |      python3 tests/e2e.py     (Browser, optional)

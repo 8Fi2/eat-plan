@@ -1,0 +1,6 @@
+# Beispiel für HTTPS mit dem Webserver Caddy (https://caddyserver.com)
+# 1. Domain eintragen, 2. Datei in "Caddyfile" umbenennen, 3. "caddy run" starten.
+# In config.js danach "trustProxy": true und "publicUrl": "https://essen.beispiel.de" setzen.
+essen.beispiel.de {
+    reverse_proxy localhost:3000
+}
