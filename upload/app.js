@@ -57,7 +57,12 @@ A.loadPublic = async () => {
 };
 
 /* ---------------------------------------------------------------- Darstellung: Ansicht, Dialog, Hinweis */
-const render = A.render = (html, top = true) => { $('app').innerHTML = html; if (top) window.scrollTo(0, 0); };
+const render = A.render = (html, top = true) => {
+    $('app').innerHTML = html;
+    document.body.classList.toggle('is-dash', /\bcard dash\b/.test(html));
+    document.body.classList.toggle('is-wide', /\bcard wide\b/.test(html));
+    if (top) window.scrollTo(0, 0);
+};
 A.modal = html => { $('modal').innerHTML = `<div class="overlay"><div class="dialog" role="dialog" aria-modal="true">${html}</div></div>`; const f = $('modal').querySelector('input,button'); if (f) f.focus(); };
 A.closeModal = () => { $('modal').innerHTML = ''; };
 let askRes = null;
@@ -167,9 +172,9 @@ async function userDash() {
 }
 function uRender() {
     const st = U.state, nxt = U.tab === 'next', week = nxt ? st.week : st.current, plan = planOf(week), days = nxt ? U.days : (U.cur || emptyDays()), edit = nxt && !st.locked;
-    let h = `<div class="card"><div class="userbar"><div><div class="bold">${esc(U.me.name)}</div><div class="xs muted">${esc(U.me.dept || '')}${U.me.anon ? ' · QR-Zugang' : ''}</div></div>
+    let h = `<div class="card dash"><div class="userbar"><div><div class="bold">${esc(U.me.name)}</div><div class="xs muted">${esc(U.me.dept || '')}${U.me.anon ? ' · QR-Zugang' : ''}</div></div>
       <div class="row">${U.me.anon ? '' : '<button class="iconbtn" data-act="pw" title="Passwort ändern" aria-label="Passwort ändern">🔑</button>'}<button class="iconbtn danger" data-act="logout">Abmelden</button></div></div>
-      <div class="grid2 mb"><button class="tab" role="tab" aria-selected="${nxt}" data-act="uTab" data-a="next">Nächste Woche</button><button class="tab" role="tab" aria-selected="${!nxt}" data-act="uTab" data-a="cur">Diese Woche</button></div>
+      <div class="tabs2 mb"><button class="tab" role="tab" aria-selected="${nxt}" data-act="uTab" data-a="next">Nächste Woche</button><button class="tab" role="tab" aria-selected="${!nxt}" data-act="uTab" data-a="cur">Diese Woche</button></div>
       <p class="small muted mb">${A.weekLabel(week)}</p>`;
     if (nxt) {
         if (st.locked) h += `<div class="alert err" role="status"><b>Anmeldung geschlossen</b> (Frist war ${esc(st.deadline)}). ${U.saved ? 'Deine Meldung ist gespeichert.' : 'Du hast nicht gemeldet – bitte wende dich an die Küche.'}</div>`;
@@ -181,14 +186,14 @@ function uRender() {
     if (edit) h += `<div class="row mb small"><b>Ort für alle gewählten Tage:</b>${S().locations.map(o => `<button class="iconbtn" data-act="uOrtAll" data-a="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     h += plan.days.map((day, i) => {
         const d = days[i], none = day.dishes.every(x => !x.title);
-        const body = none ? '<div class="nofood">Kein Mittagessen (z. B. Feiertag)</div>' : day.dishes.map((x, gi) => !x.title ? '' :
-            `<button class="dish${d.g === gi + 1 ? ' sel' : ''}" ${edit ? `data-act="uPick" data-a="${i}" data-b="${gi + 1}"` : 'disabled'} aria-pressed="${d.g === gi + 1}"><span class="k">${esc(A.gname(day.day, gi))}</span><span class="t">${esc(x.title)}</span>${x.desc ? `<span class="d">${esc(x.desc)}</span>` : ''}${x.allergens && x.allergens.length ? `<span class="a">${esc(A.allergenText(x.allergens))}</span>` : ''}</button>`).join('');
+        const body = none ? '<div class="nofood">Kein Mittagessen (z. B. Feiertag)</div>' : '<div class="dishes">' + day.dishes.map((x, gi) => !x.title ? '' :
+            `<button class="dish${d.g === gi + 1 ? ' sel' : ''}" ${edit ? `data-act="uPick" data-a="${i}" data-b="${gi + 1}"` : 'disabled'} aria-pressed="${d.g === gi + 1}"><span class="k">${esc(A.gname(day.day, gi))}</span><span class="t">${esc(x.title)}</span>${x.desc ? `<span class="d">${esc(x.desc)}</span>` : ''}${x.allergens && x.allergens.length ? `<span class="a">${esc(A.allergenText(x.allergens))}</span>` : ''}</button>`).join('') + '</div>';
         const ort = d.g ? `<div class="orts"><span class="lab">Ort:</span>${S().locations.map(o => `<button class="ort${d.ort === o ? ' sel' : ''}" ${edit ? `data-act="uOrt" data-a="${i}" data-b="${esc(o)}"` : 'disabled'} aria-pressed="${d.ort === o}">${esc(o)}</button>`).join('')}</div>` : '';
         return `<div class="day${d.g && !d.ort && U.msg.startsWith('err') ? ' bad' : ''}"><h4>${esc(day.day)}, ${fmtDate(shift(week, i))}</h4>${body}${ort}</div>`;
     }).join('');
     if (edit) {
         const n = days.filter(d => d.g).length;
-        h += `<div class="savebar">${U.msg ? `<p class="msg ${U.msg.startsWith('ok') ? 'ok' : 'err'}" role="status" style="margin:0 0 8px">${esc(U.msg.slice(U.msg.indexOf(':') + 1))}</p>` : ''}<button class="btn-blue block" data-act="uSave"><span>Meldung speichern (${n} ${n === 1 ? 'Tag' : 'Tage'})</span></button><button class="btn-grey sm block mt" data-act="uNone"><span>Diese Woche nehme ich nicht teil</span></button></div>`;
+        h += `<div class="savebar">${U.msg ? `<p class="msg ${U.msg.startsWith('ok') ? 'ok' : 'err'}" role="status" style="margin:0 0 8px">${esc(U.msg.slice(U.msg.indexOf(':') + 1))}</p>` : ''}<div class="save-actions"><button class="btn-blue block" data-act="uSave"><span>Meldung speichern (${n} ${n === 1 ? 'Tag' : 'Tage'})</span></button><button class="btn-grey sm block" data-act="uNone"><span>Diese Woche nehme ich nicht teil</span></button></div></div>`;
     }
     render(h + '</div>', false);
 }
