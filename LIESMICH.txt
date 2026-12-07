@@ -1,18 +1,23 @@
-DIGITALER ESSENSPLAN - Schnellstart
-====================================
-1. Node.js (Version 18 oder neuer) installieren: https://nodejs.org
-2. In config.js bei "publicUrl" die echte Adresse eintragen und die Abteilungen anpassen.
-3. start.bat doppelklicken  ->  http://localhost:3000
-4. Einmalig als Administrator: autostart-einrichten.bat (Start beim Hochfahren)
-5. HTTPS einrichten (siehe Anleitung, Abschnitt 4, und Caddyfile.example)
+DIGITALER ESSENSPLAN - fuer Hetzner Webhosting (Apache + PHP)
+==============================================================
+Inhalt dieses ZIPs
+  upload/                   -> kompletter Inhalt in den Webordner (public_html) bzw. einen Unterordner hochladen
+  Anleitung_Hetzner.docx    -> ausfuehrliche Anleitung (Einrichtung, Betrieb, Bedienung, Fehlerbehebung)
 
-Wichtig beim Update vom alten Stand:
-- Die alte Datei digitaler_essensplan.html im Hauptordner und die alte config.js ersetzen/entfernen:
-  Die Oberflaeche liegt jetzt im Ordner public/ (nur dieser Ordner wird ausgeliefert).
-- Den Ordner data/ (Teilnehmer, Meldungen) und archiv/ behalten.
-- Alle Teilnehmer muessen sich einmal neu anmelden (neue Token). Bereits registrierte Konten ohne
-  Abteilung erscheinen unter "Ohne Abteilung"; Ausbilder koennen sie loeschen und neu per Einladungscode
-  ausstellen.
-- Ausfuehrliche Anleitung: Anleitung_Digitaler_Essensplan.docx
+Kurzfassung
+ 1. Im Hetzner-Verwaltungsbereich fuer die Domain SSL (HTTPS) aktivieren und eine aktuelle PHP-Version (mind. 7.4) waehlen.
+ 2. Den INHALT von upload/ per FTP/SFTP hochladen. WICHTIG: versteckte Dateien anzeigen lassen, damit
+    .htaccess (im Hauptordner und in lib/) mit uebertragen wird.
+ 3. upload/settings.php mit einem Texteditor (UTF-8 ohne BOM, nicht Word) anpassen:
+      publicUrl   = echte Adresse, z. B. 'https://essen.beispiel.de'
+      departments = echte Ausbildungsabteilungen
+      selbsttestKey = beliebiges Kennwort fuer den Selbsttest
+ 4. https://IHRE-DOMAIN/selbsttest.php?key=KENNWORT aufrufen -> alle Zeilen sollten gruen sein.
+    Danach selbsttestKey wieder leeren und selbsttest.php loeschen.
+ 5. Anmelden: oben rechts "Kueche / Ausbilder", Benutzer "kueche" mit dem bisherigen Kuechen-Passwort.
+    (Vergessen? -> Anleitung, Abschnitt 4 "Passwort vergessen".)
 
-Tests:  node tests/test.js     (Server)      |      python3 tests/e2e.py     (Browser, optional)
+Hinweise
+ - Keine Datenbank, kein Node.js, keine Kommandozeile noetig.
+ - Die Daten liegen automatisch ausserhalb des oeffentlichen Webordners (sonst im geschuetzten Ordner _daten).
+ - Update: alle Dateien ueberschreiben ausser settings.php und dem Datenordner.
