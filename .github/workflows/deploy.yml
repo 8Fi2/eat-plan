@@ -20,8 +20,10 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
+          local-dir: ./upload/
           server-dir: /public_html/
           exclude: |
             **/.git*
             **/.git*/**
             **/.github/**
+            **/_daten/**
