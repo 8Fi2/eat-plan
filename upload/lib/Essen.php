@@ -420,6 +420,7 @@ class Essen
     {
         $map = array(
             'GET ping' => 'rPing', 'GET public' => 'rPublic', 'GET state' => 'rState', 'GET config' => 'rConfig', 'GET logs' => 'rLogs',
+            'POST auth' => 'rAuth', 'GET me' => 'rMe', 'GET essen' => 'rEssenGet', 'PUT essen' => 'rMyPut', 'GET sync' => 'rSync',
             'POST login' => 'rLogin', 'POST staff/password' => 'rStaffPassword',
             'PUT plan' => 'rPlanPut', 'POST plan/delete' => 'rPlanDelete',
             'GET accounts' => 'rAccounts', 'POST accounts' => 'rAccountCreate', 'POST accounts/delete' => 'rAccountDelete', 'POST accounts/reset' => 'rAccountReset',
@@ -443,7 +444,7 @@ class Essen
     private function authOf($req)
     {
         $t = isset($req['h']['x-auth-token']) ? (string)$req['h']['x-auth-token'] : '';
-        if ($t === '' && isset($req['h']['authorization'])) { $t = (string)preg_replace('/^Bearer /', '', (string)$req['h']['authorization']); }
+        if ($t === '' && isset($req['h']['authorization'])) { $t = (string)preg_replace('/^Bearer\s+/i', '', (string)$req['h']['authorization']); }
         $o = $this->unsign($t);
         if (!$o) { return null; }
         $r = isset($o['r']) ? $o['r'] : '';
@@ -479,8 +480,8 @@ class Essen
         return $this->sign(array('r' => $role, 'u' => $name, 'v' => $this->pv($hash)), 12 * 3600);
     }
 
-    /* ------------------------------------------------------------ Öffentliche Daten */
-    private function rPing($req) { return array('ok' => true); }
+    /* ------------------------------------------------------------ Öffentliche Daten & App-Sync */
+    private function rPing($req) { return array('ok' => true, 'version' => 1, 'time' => gmdate('c')); }
     private function rState($req) { return $this->state(); }
 
     private function rPublic($req)
@@ -489,6 +490,119 @@ class Essen
         $plans = array();
         foreach ($cfg['plans'] as $p) { if (!empty($p['published'])) { $plans[] = $p; } }
         return array('revision' => (int)$cfg['revision'], 'settings' => $this->publicSettings(), 'plans' => $plans);
+    }
+
+    private function rAuth($req)
+    {
+        $code = $this->b($req, 'code', null);
+        $id = $this->b($req, 'id', null);
+        $username = $this->b($req, 'username', null);
+        $name = $this->b($req, 'name', null);
+        $role = (string)$this->b($req, 'role', '');
+        if ($code !== null && $code !== '') {
+            $req['b']['role'] = 'code';
+            $req['b']['name'] = (string)$code;
+            return array_merge(array('ok' => true), $this->rPlogin($req));
+        }
+        if ($role === 'code') {
+            return array_merge(array('ok' => true), $this->rPlogin($req));
+        }
+        if ($id !== null && $id !== '') {
+            $req['b']['role'] = 'user';
+            $req['b']['name'] = (string)$id;
+            return array_merge(array('ok' => true), $this->rPlogin($req));
+        }
+        if ($role === 'user') {
+            return array_merge(array('ok' => true), $this->rPlogin($req));
+        }
+        if ($username !== null && $username !== '') {
+            $req['b']['name'] = (string)$username;
+            return array_merge(array('ok' => true), $this->rLogin($req));
+        }
+        $n = (string)$name;
+        if ($role === '' && preg_match('/^\d{5}$/', $n)) {
+            $req['b']['role'] = 'user';
+            return array_merge(array('ok' => true), $this->rPlogin($req));
+        }
+        return array_merge(array('ok' => true), $this->rLogin($req));
+    }
+
+    private function rMe($req)
+    {
+        $a = $this->need($req, array('user', 'kitchen', 'trainer'));
+        if ($a['role'] === 'user') {
+            $x = $a['user'];
+            return array('ok' => true, 'role' => 'user', 'id' => (string)$x['id'], 'name' => $this->label($x), 'dept' => $x['dept'], 'anon' => !empty($x['anon']));
+        }
+        return array('ok' => true, 'role' => $a['role'], 'name' => $a['sub'], 'dept' => $a['dept']);
+    }
+
+    private function rEssenGet($req)
+    {
+        $a = $this->authOf($req);
+        $cfg = $this->cfg();
+        $st = $this->state();
+        $all = ($a && $a['role'] === 'kitchen' && $this->q($req, 'all', '') === '1');
+        $plans = array();
+        foreach ($cfg['plans'] as $p) {
+            if ($all || !empty($p['published'])) { $plans[] = $p; }
+        }
+        $week = $this->q($req, 'week', '');
+        $target = ($week !== '') ? $week : $st['week'];
+        $selected = null;
+        foreach ($plans as $p) {
+            if ($p['from'] === $target) { $selected = $p; break; }
+        }
+        return array(
+            'ok' => true,
+            'revision' => (int)$cfg['revision'],
+            'state' => $st,
+            'settings' => $this->publicSettings(),
+            'plans' => $plans,
+            'plan' => $selected
+        );
+    }
+
+    private function rSync($req)
+    {
+        $a = $this->authOf($req);
+        $cfg = $this->cfg();
+        $st = $this->state();
+        $isKitchen = ($a && $a['role'] === 'kitchen');
+        $plans = array();
+        foreach ($cfg['plans'] as $p) {
+            if ($isKitchen || !empty($p['published'])) { $plans[] = $p; }
+        }
+        $out = array(
+            'ok' => true,
+            'authenticated' => ($a !== null),
+            'role' => $a ? $a['role'] : null,
+            'serverTime' => gmdate('c'),
+            'revision' => (int)$cfg['revision'],
+            'settings' => $this->publicSettings(),
+            'state' => $st,
+            'plans' => $plans
+        );
+        if (!$a) { return $out; }
+        if ($a['role'] === 'user') {
+            $my = $this->rMyGet($req);
+            $out['me'] = $my['me'];
+            $out['mine'] = $my['mine'];
+            return $out;
+        }
+        $out['me'] = array('role' => $a['role'], 'name' => $a['sub'], 'dept' => $a['dept']);
+        $tn = $this->rTeilnehmer($req);
+        $inv = $this->rInvitesList($req);
+        $out['teilnehmer'] = $tn['teilnehmer'];
+        $out['invites'] = $inv['invites'];
+        if ($isKitchen) {
+            $acc = $this->rAccounts($req);
+            $out['accounts'] = $acc;
+            $out['auswertung'] = $this->compute($st['week']);
+        } else {
+            $out['auswertung'] = $this->compute($st['week'], $a['dept']);
+        }
+        return $out;
     }
 
     private function rConfig($req)
@@ -757,7 +871,7 @@ class Essen
 
     private function label($x) { return !empty($x['anon']) ? 'Abteilung ' . $x['dept'] : 'ID ' . $x['id']; }
     private function userToken($x) { return $this->sign(array('r' => 'user', 'u' => (string)$x['id'], 'v' => $this->pv(isset($x['hash']) ? $x['hash'] : '')), 90 * 86400); }
-    private function session($x) { return array('token' => $this->userToken($x), 'id' => (string)$x['id'], 'name' => $this->label($x), 'dept' => $x['dept']); }
+    private function session($x) { return array('role' => 'user', 'token' => $this->userToken($x), 'id' => (string)$x['id'], 'name' => $this->label($x), 'dept' => $x['dept'], 'anon' => !empty($x['anon'])); }
 
     private function scope($a, $wanted)
     {
@@ -806,8 +920,10 @@ class Essen
 
     private function rPlogin($req)
     {
-        $name = substr((string)$this->b($req, 'name', ''), 0, 40);
-        $role = (string)$this->b($req, 'role', '');
+        $rawName = $this->b($req, 'name', null);
+        if ($rawName === null || $rawName === '') { $rawName = $this->b($req, 'id', ''); }
+        $name = substr((string)$rawName, 0, 40);
+        $role = (string)$this->b($req, 'role', 'user');
         $pw = $this->b($req, 'password', '');
         $ip = $req['ip'];
         $key = $ip . '|' . $name;
