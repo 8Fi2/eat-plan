@@ -1,7 +1,7 @@
 /* Digitaler Essensplan - Client für Küche und Ausbilder */
 (() => {
 'use strict';
-const A = window.APP, { $, esc, api, post, S } = A;
+const A = window.APP, { $, esc, api, post, S, ico } = A;
 let T = { tab: '' }, K = null, timer = null, batch = null, R = { week: '' }, P = { dept: '' };
 const role = () => A.ses().role, isK = () => role() === 'kitchen';
 const stop = () => { clearInterval(timer); timer = null; };
@@ -14,7 +14,7 @@ const failBox = (r, fallback) => `<div class="alert err" role="alert">${esc(r.er
 function shell() {
     const s = A.ses(), list = isK() ? [['report', 'Auswertung'], ['menu', 'Speisepläne'], ['people', 'Teilnehmer & Codes'], ['accounts', 'Zugänge'], ['logs', 'Protokoll']] : [['report', 'Meldungen'], ['people', 'Teilnehmer & Codes']];
     A.render(`<div class="card wide"><div class="row between mb noprint"><div><h2 class="title">${isK() ? 'Küchen-Verwaltung' : 'Ausbilder · ' + esc(s.dept)}</h2><div class="xs muted">Angemeldet als ${esc(s.name)}</div></div>
-      <div class="row"><button class="iconbtn" data-act="pw">🔑 Passwort</button><button class="iconbtn danger" data-act="logout">Abmelden</button></div></div>
+      <div class="row"><button class="iconbtn" data-act="pw">${ico('key')} Passwort</button><button class="iconbtn danger" data-act="logout">${ico('logout')} Abmelden</button></div></div>
       <div class="tabs noprint" role="tablist">${list.map(([k, t]) => `<button class="tab" role="tab" aria-selected="${T.tab === k}" data-act="stTab" data-a="${k}">${t}</button>`).join('')}</div><div id="stBody"></div></div>`);
     body();
 }
@@ -39,7 +39,7 @@ async function tabReport(box) {
     if (!R.week || !weeks.includes(R.week)) R.week = st.week;
     box.innerHTML = `<div id="rWarn"></div><div class="row mb noprint toolbar"><label for="rWeek" style="margin:0">Woche</label>
       <select id="rWeek" class="inline" data-chg="rWeek">${weeks.map(w => `<option value="${w}"${w === R.week ? ' selected' : ''}>${esc(A.weekLabel(w))}${w === st.week ? ' (Folgewoche)' : w === st.current ? ' (aktuell)' : ''}</option>`).join('')}</select>
-      <div class="row"><button class="iconbtn" data-act="rPrint">🖨 Drucken</button><button class="iconbtn" data-act="rCsv">⬇ CSV</button></div></div>
+      <div class="row"><button class="iconbtn" data-act="rPrint">${ico('printer')} Drucken</button><button class="iconbtn" data-act="rCsv">${ico('download')} CSV</button></div></div>
       <p class="xs muted noprint">Anmeldefrist: ${esc(st.deadline)}${st.locked ? ' – <b>geschlossen</b>' : ''} · Aktualisiert sich automatisch.</p>
       <div id="rBody"></div>
       ${isK() ? `<h3 class="sub noprint">Wochenarchiv (automatisch freitags, ohne Namen)</h3><div id="rArch" class="row noprint">${R.archive.length ? R.archive.map(w => `<span class="badge grey">${esc(A.weekLabel(w))} <button class="linkbtn" style="padding:0;min-height:0" data-act="arch" data-a="${w}" data-b="csv">CSV</button> <button class="linkbtn" style="padding:0;min-height:0" data-act="arch" data-a="${w}" data-b="json">JSON</button></span>`).join('') : '<span class="muted small">Noch kein Archiv vorhanden (wird nach Fristende automatisch angelegt).</span>'}</div>` : ''}`;
@@ -76,9 +76,9 @@ function tabPeople(box) {
     box.innerHTML = `<h3 class="sub" style="margin-top:0">Zugänge ausstellen</h3>
       <div class="alert info small"><b>Einladungscode (empfohlen):</b> Der Teilnehmer registriert sich einmalig selbst und wählt sein Passwort. Ein Code gilt nur für <b>ein</b> Konto – so sind Doppelanmeldungen ausgeschlossen. <b>QR-Direktzugang:</b> Anmeldung ohne Passwort per Scan (anonym, für Teilnehmer ohne eigenes Handy-Passwort).</div>
       ${local ? '<div class="alert warn small"><b>Achtung:</b> Die QR-Codes enthalten aktuell „localhost“ und funktionieren auf anderen Geräten nicht. Bitte in settings.php bei <code>publicUrl</code> die echte Adresse eintragen (z. B. https://essen.beispiel.de).</div>' : ''}
-      <form data-form="codes"><div class="grid2"><div><label for="cDept">Abteilung</label>${isK() ? `<select id="cDept" name="dept">${S().departments.map(d => `<option>${esc(d)}</option>`).join('')}</select>` : `<input id="cDept" name="dept" value="${esc(s.dept)}" readonly>`}</div>
-      <div><label for="cCount">Anzahl (1–200)</label><input id="cCount" name="count" type="number" min="1" max="200" value="10" required></div></div>
-      <label for="cType">Art</label><select id="cType" name="type"><option value="invite">Einladungscode (mit Passwort) – empfohlen</option><option value="qr">QR-Direktzugang (ohne Passwort)</option></select>
+      <form data-form="codes"><div class="grid3"><div><label for="cDept">Abteilung</label>${isK() ? `<select id="cDept" name="dept">${S().departments.map(d => `<option>${esc(d)}</option>`).join('')}</select>` : `<input id="cDept" name="dept" value="${esc(s.dept)}" readonly>`}</div>
+      <div><label for="cCount">Anzahl (1–200)</label><input id="cCount" name="count" type="number" min="1" max="200" value="10" required></div>
+      <div><label for="cType">Art</label><select id="cType" name="type"><option value="invite">Einladungscode (mit Passwort) – empfohlen</option><option value="qr">QR-Direktzugang (ohne Passwort)</option></select></div></div>
       <button class="btn-blue sm mt" type="submit"><span>Erzeugen</span></button></form><div id="codeOut"></div>
       <h3 class="sub">Offene Einladungscodes</h3><div id="invList"></div>
       <h3 class="sub">Teilnehmer</h3>${isK() ? `<div class="row mb"><label for="pDept" style="margin:0">Abteilung</label><select id="pDept" class="inline" data-chg="pDept"><option value="">Alle</option>${S().departments.map(d => `<option${P.dept === d ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></div>` : ''}<div id="pList"></div>`;
@@ -89,14 +89,14 @@ A.FORM.codes = async f => {
     if (!r.ok) return $('codeOut').innerHTML = failBox(r, 'Fehler');
     batch = { type, dept: r.dept, codes: r.codes };
     $('codeOut').innerHTML = `<div class="alert ok mt" role="status">${r.codes.length} ${type === 'invite' ? 'Einladungscodes' : 'QR-Zugänge'} für ${esc(r.dept)} erzeugt. <b>Bitte jetzt drucken oder speichern</b>${type === 'qr' ? ' – QR-Zugänge werden später nicht mehr angezeigt' : ''}.</div>
-      <button class="btn sm mb" data-act="printBatch"><span>🖨 Karten drucken</span></button><div class="grid-codes">${r.codes.map(c => card(type, r.dept, c)).join('')}</div>`;
+      <button class="btn sm mb" data-act="printBatch"><span>${ico('printer')} Karten drucken</span></button><div class="grid-codes">${r.codes.map(c => card(type, r.dept, c)).join('')}</div>`;
     fillInv(); fillPeople();
 };
 A.ACT.printBatch = () => batch && printCards(batch.codes.map(c => card(batch.type, batch.dept, c)));
 async function fillInv() {
     const r = await api('/api/invites'), out = $('invList'); if (!out) return;
     if (!r.ok) return out.innerHTML = failBox(r);
-    out.innerHTML = r.invites.length ? `<div class="row mb"><button class="iconbtn" data-act="printOpen">🖨 Alle offenen Codes drucken</button></div><div class="tw"><table><thead><tr><th>Code</th><th>Abteilung</th><th>Erstellt</th><th></th></tr></thead><tbody>${r.invites.map(i => `<tr><td><code>${esc(i.code)}</code></td><td>${esc(i.dept)}</td><td>${when(i.created)}</td><td><button class="iconbtn danger" data-act="invRevoke" data-a="${esc(i.code)}">Sperren</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Keine offenen Einladungscodes.</p>';
+    out.innerHTML = r.invites.length ? `<div class="row mb"><button class="iconbtn" data-act="printOpen">${ico('printer')} Alle offenen Codes drucken</button></div><div class="tw"><table><thead><tr><th>Code</th><th>Abteilung</th><th>Erstellt</th><th></th></tr></thead><tbody>${r.invites.map(i => `<tr><td><code>${esc(i.code)}</code></td><td>${esc(i.dept)}</td><td>${when(i.created)}</td><td class="acts"><button class="iconbtn danger" data-act="invRevoke" data-a="${esc(i.code)}">Sperren</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Keine offenen Einladungscodes.</p>';
     out.dataset.invites = JSON.stringify(r.invites);
 }
 A.ACT.printOpen = () => { try { printCards(JSON.parse($('invList').dataset.invites).map(i => card('invite', i.dept, i.code))); } catch (e) {} };
@@ -112,7 +112,7 @@ Object.assign(A.ACT, {
     pReset: async id => {
         if (!(await A.ask(`Für ID ${id} ein neues Initialpasswort erzeugen? Das bisherige Passwort wird ungültig.`, 'Zurücksetzen', false))) return;
         const r = await post('/api/teilnehmer/reset', { id }); if (!r.ok) return A.toast(r.error || 'Fehler');
-        A.modal(`<h3>Neues Passwort für ID ${esc(r.id)}</h3><p class="small muted">Bitte dem Teilnehmer persönlich mitteilen. Er kann es danach unter 🔑 selbst ändern. Wird nur jetzt angezeigt.</p><div class="pwshow">${esc(r.password)}</div><button class="btn-blue sm block" data-act="close"><span>Fertig</span></button>`);
+        A.modal(`<h3>Neues Passwort für ID ${esc(r.id)}</h3><p class="small muted">Bitte dem Teilnehmer persönlich mitteilen. Er kann es danach über das Schlüsselsymbol („Passwort“) selbst ändern. Wird nur jetzt angezeigt.</p><div class="pwshow">${esc(r.password)}</div><button class="btn-blue sm block" data-act="close"><span>Fertig</span></button>`);
     },
     pDel: async id => { if (!(await A.ask(`Konto ${id} samt Meldungen wirklich löschen?`, 'Löschen'))) return; const r = await post('/api/teilnehmer/delete', { id }); A.toast(r.ok ? 'Konto gelöscht.' : r.error); fillPeople(); }
 });
@@ -121,8 +121,8 @@ Object.assign(A.ACT, {
 function tabMenu(box) {
     const plans = [...K.plans].sort((a, b) => b.from.localeCompare(a.from));
     if (!K.sel || !K.plans.some(p => p.id === K.sel)) K.sel = (plans[0] || {}).id;
-    box.innerHTML = `<div class="row mb"><div class="grow"><label for="mSel" style="margin-top:0">Woche wählen</label><select id="mSel" data-chg="mSel">${plans.map(p => `<option value="${esc(p.id)}"${p.id === K.sel ? ' selected' : ''}>${esc(A.weekLabel(p.from))} – ${p.published ? 'veröffentlicht' : 'Entwurf'}</option>`).join('') || '<option value="">Noch kein Speiseplan</option>'}</select></div></div>
-      <form data-form="newplan" class="row mb" style="align-items:flex-end"><div><label for="mNew" style="margin-top:0">Neue Woche anlegen (beliebiger Tag der Woche)</label><input id="mNew" name="date" type="date" required class="inline"></div><button class="btn-blue sm" type="submit"><span>Anlegen</span></button></form><div id="mEd"></div>`;
+    box.innerHTML = `<div class="menu-bar mb"><div class="grow"><label for="mSel" style="margin-top:0">Woche wählen</label><select id="mSel" data-chg="mSel">${plans.map(p => `<option value="${esc(p.id)}"${p.id === K.sel ? ' selected' : ''}>${esc(A.weekLabel(p.from))} – ${p.published ? 'veröffentlicht' : 'Entwurf'}</option>`).join('') || '<option value="">Noch kein Speiseplan</option>'}</select></div>
+      <form data-form="newplan" class="row" style="align-items:flex-end"><div><label for="mNew" style="margin-top:0">Neue Woche anlegen (beliebiger Tag)</label><input id="mNew" name="date" type="date" required class="inline"></div><button class="btn-blue sm" type="submit"><span>Anlegen</span></button></form></div><div id="mEd"></div>`;
     editor();
 }
 function editor() {
@@ -162,7 +162,7 @@ async function tabAccounts(box) {
     const rows = [...r.kitchen.map(k => ({ ...k, rolle: 'Küche' })), ...r.trainers.map(k => ({ ...k, rolle: 'Ausbilder' }))];
     box.innerHTML = `<div class="tw"><table><thead><tr><th>Benutzername</th><th>Rolle</th><th>Abteilung</th><th>Angelegt</th><th></th></tr></thead><tbody>${rows.map(a => `<tr><td>${esc(a.username)}${a.username === me ? ' <span class="badge grey">du</span>' : ''}</td><td>${a.rolle}</td><td>${esc(a.dept || '–')}</td><td>${when(a.createdAt)}</td><td class="acts"><button class="iconbtn" data-act="acReset" data-a="${esc(a.username)}">Passwort setzen</button> ${a.username === me ? '' : `<button class="iconbtn danger" data-act="acDel" data-a="${esc(a.username)}">Löschen</button>`}</td></tr>`).join('')}</tbody></table></div>
       <h3 class="sub">Neuen Zugang anlegen</h3><form data-form="account"><div class="grid2"><div><label for="aRole">Rolle</label><select id="aRole" name="role"><option value="kitchen">Küche (Vollzugriff)</option><option value="trainer">Ausbilder (nur eigene Abteilung)</option></select></div><div><label for="aDept">Abteilung (nur Ausbilder)</label><select id="aDept" name="dept">${S().departments.map(d => `<option>${esc(d)}</option>`).join('')}</select></div></div>
-      <label for="aUser">Benutzername</label><input id="aUser" name="user" autocomplete="off" autocapitalize="none" required><label for="aPw">Passwort (mind. ${min} Zeichen)</label><input id="aPw" name="pw" type="password" autocomplete="new-password" minlength="${min}" required>
+      <div class="grid2"><div><label for="aUser">Benutzername</label><input id="aUser" name="user" autocomplete="off" autocapitalize="none" required></div><div><label for="aPw">Passwort (mind. ${min} Zeichen)</label><input id="aPw" name="pw" type="password" autocomplete="new-password" minlength="${min}" required></div></div>
       <div id="aMsg"></div><button class="btn-blue sm mt" type="submit"><span>Anlegen</span></button></form>`;
 }
 A.FORM.account = async f => {

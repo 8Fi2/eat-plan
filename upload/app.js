@@ -56,7 +56,16 @@ A.loadPublic = async () => {
     return true;
 };
 
-/* ---------------------------------------------------------------- Darstellung: Ansicht, Dialog, Hinweis */
+/* ---------------------------------------------------------------- Darstellung: Ansicht, Dialog, Hinweis, Icons */
+const ICONS = {
+    key: '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>'
+};
+A.ico = name => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 const render = A.render = (html, top = true) => {
     $('app').innerHTML = html;
     document.body.classList.toggle('is-dash', /\bcard dash\b/.test(html));
@@ -173,24 +182,32 @@ async function userDash() {
 function uRender() {
     const st = U.state, nxt = U.tab === 'next', week = nxt ? st.week : st.current, plan = planOf(week), days = nxt ? U.days : (U.cur || emptyDays()), edit = nxt && !st.locked;
     let h = `<div class="card dash"><div class="userbar"><div><div class="bold">${esc(U.me.name)}</div><div class="xs muted">${esc(U.me.dept || '')}${U.me.anon ? ' · QR-Zugang' : ''}</div></div>
-      <div class="row">${U.me.anon ? '' : '<button class="iconbtn" data-act="pw" title="Passwort ändern" aria-label="Passwort ändern">🔑</button>'}<button class="iconbtn danger" data-act="logout">Abmelden</button></div></div>
-      <div class="tabs2 mb"><button class="tab" role="tab" aria-selected="${nxt}" data-act="uTab" data-a="next">Nächste Woche</button><button class="tab" role="tab" aria-selected="${!nxt}" data-act="uTab" data-a="cur">Diese Woche</button></div>
-      <p class="small muted mb">${A.weekLabel(week)}</p>`;
+      <div class="row">${U.me.anon ? '' : `<button class="iconbtn" data-act="pw" title="Passwort ändern" aria-label="Passwort ändern">${A.ico('key')} Passwort</button>`}<button class="iconbtn danger" data-act="logout">${A.ico('logout')} Abmelden</button></div></div>
+      <div class="dash-top"><div class="tabs2"><button class="tab" role="tab" aria-selected="${nxt}" data-act="uTab" data-a="next">Nächste Woche</button><button class="tab" role="tab" aria-selected="${!nxt}" data-act="uTab" data-a="cur">Diese Woche</button></div>
+      <p class="small muted week-txt">${A.weekLabel(week)}</p></div>`;
     if (nxt) {
-        if (st.locked) h += `<div class="alert err" role="status"><b>Anmeldung geschlossen</b> (Frist war ${esc(st.deadline)}). ${U.saved ? 'Deine Meldung ist gespeichert.' : 'Du hast nicht gemeldet – bitte wende dich an die Küche.'}</div>`;
-        else if (!U.saved) h += `<div class="alert warn" role="status"><b>Noch nicht gemeldet!</b> Bitte bis <b>${esc(st.deadline)}</b> melden.</div>`;
-        else h += `<div class="alert ok" role="status">✓ Gemeldet – Änderungen sind bis ${esc(st.deadline)} möglich.</div>`;
-        if (!st.locked) h += `<button class="linkbtn" data-act="ics">📅 Wöchentliche Erinnerung im Handy-Kalender speichern</button>`;
+        if (st.locked) h += `<div class="alert err" role="status"><span><b>Anmeldung geschlossen</b> (Frist war ${esc(st.deadline)}). ${U.saved ? 'Deine Meldung ist gespeichert.' : 'Du hast nicht gemeldet – bitte wende dich an die Küche.'}</span></div>`;
+        else if (!U.saved) h += `<div class="alert warn" role="status"><span><b>Noch nicht gemeldet!</b> Bitte bis <b>${esc(st.deadline)}</b> melden.</span></div>`;
+        else h += `<div class="alert ok" role="status">${A.ico('check')}<span>Gemeldet – Änderungen sind bis ${esc(st.deadline)} möglich.</span></div>`;
     }
-    if (!plan || !hasDishes(plan)) { render(h + '<div class="alert warn">Der Speiseplan für diese Woche ist noch nicht online. Er wird montags für die Folgewoche veröffentlicht.</div></div>', false); return; }
-    if (edit) h += `<div class="row mb small"><b>Ort für alle gewählten Tage:</b>${S().locations.map(o => `<button class="iconbtn" data-act="uOrtAll" data-a="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
-    h += plan.days.map((day, i) => {
+    if (!plan || !hasDishes(plan)) {
+        if (nxt && !st.locked) h += `<button class="linkbtn" data-act="ics">${A.ico('calendar')} Wöchentliche Erinnerung im Handy-Kalender speichern</button>`;
+        render(h + '<div class="alert warn">Der Speiseplan für diese Woche ist noch nicht online. Er wird montags für die Folgewoche veröffentlicht.</div></div>', false);
+        return;
+    }
+    if (edit || (nxt && !st.locked)) {
+        h += `<div class="dash-tools">`;
+        if (edit) h += `<div class="row small"><b>Ort für alle gewählten Tage:</b>${S().locations.map(o => `<button class="iconbtn" data-act="uOrtAll" data-a="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+        if (nxt && !st.locked) h += `<button class="linkbtn" data-act="ics">${A.ico('calendar')} Wöchentliche Erinnerung speichern</button>`;
+        h += `</div>`;
+    }
+    h += '<div class="days">' + plan.days.map((day, i) => {
         const d = days[i], none = day.dishes.every(x => !x.title);
         const body = none ? '<div class="nofood">Kein Mittagessen (z. B. Feiertag)</div>' : '<div class="dishes">' + day.dishes.map((x, gi) => !x.title ? '' :
-            `<button class="dish${d.g === gi + 1 ? ' sel' : ''}" ${edit ? `data-act="uPick" data-a="${i}" data-b="${gi + 1}"` : 'disabled'} aria-pressed="${d.g === gi + 1}"><span class="k">${esc(A.gname(day.day, gi))}</span><span class="t">${esc(x.title)}</span>${x.desc ? `<span class="d">${esc(x.desc)}</span>` : ''}${x.allergens && x.allergens.length ? `<span class="a">${esc(A.allergenText(x.allergens))}</span>` : ''}</button>`).join('') + '</div>';
+            `<button class="dish${d.g === gi + 1 ? ' sel' : ''}" ${edit ? `data-act="uPick" data-a="${i}" data-b="${gi + 1}"` : 'disabled'} aria-pressed="${d.g === gi + 1}"><span class="k"><span>${esc(A.gname(day.day, gi))}</span>${d.g === gi + 1 ? `<span class="picked">${A.ico('check')} gewählt</span>` : ''}</span><span class="t">${esc(x.title)}</span>${x.desc ? `<span class="d">${esc(x.desc)}</span>` : ''}${x.allergens && x.allergens.length ? `<span class="a">${esc(A.allergenText(x.allergens))}</span>` : ''}</button>`).join('') + '</div>';
         const ort = d.g ? `<div class="orts"><span class="lab">Ort:</span>${S().locations.map(o => `<button class="ort${d.ort === o ? ' sel' : ''}" ${edit ? `data-act="uOrt" data-a="${i}" data-b="${esc(o)}"` : 'disabled'} aria-pressed="${d.ort === o}">${esc(o)}</button>`).join('')}</div>` : '';
         return `<div class="day${d.g && !d.ort && U.msg.startsWith('err') ? ' bad' : ''}"><h4>${esc(day.day)}, ${fmtDate(shift(week, i))}</h4>${body}${ort}</div>`;
-    }).join('');
+    }).join('') + '</div>';
     if (edit) {
         const n = days.filter(d => d.g).length;
         h += `<div class="savebar">${U.msg ? `<p class="msg ${U.msg.startsWith('ok') ? 'ok' : 'err'}" role="status" style="margin:0 0 8px">${esc(U.msg.slice(U.msg.indexOf(':') + 1))}</p>` : ''}<div class="save-actions"><button class="btn-blue block" data-act="uSave"><span>Meldung speichern (${n} ${n === 1 ? 'Tag' : 'Tage'})</span></button><button class="btn-grey sm block" data-act="uNone"><span>Diese Woche nehme ich nicht teil</span></button></div></div>`;

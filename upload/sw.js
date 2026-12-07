@@ -1,7 +1,7 @@
 /* Service Worker: hält die zuletzt geladene Menükarte und die App-Dateien vor,
    damit z. B. der TV im Essenssaal bei kurzem Server- oder Netzausfall nicht leer bleibt.
    Persönliche Daten (Meldungen, Auswertung, Konten ...) werden NIE zwischengespeichert. */
-const CACHE = 'essensplan-v4', CACHEABLE_ROUTES = ['public', 'state'];
+const CACHE = 'essensplan-v5', CACHEABLE_ROUTES = ['public', 'state'];
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
