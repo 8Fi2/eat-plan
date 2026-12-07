@@ -7,6 +7,7 @@ AddDefaultCharset UTF-8
 # Immer HTTPS (vorher im Hetzner-Verwaltungsbereich das SSL-Zertifikat für die Domain aktivieren!)
 <IfModule mod_rewrite.c>
 RewriteEngine On
+RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
