@@ -1,0 +1,37 @@
+# Digitaler Essensplan - Apache-Konfiguration (Hetzner Webhosting)
+DirectoryIndex index.html
+Options -Indexes
+AddType application/manifest+json .webmanifest
+AddDefaultCharset UTF-8
+
+# Immer HTTPS (vorher im Hetzner-Verwaltungsbereich das SSL-Zertifikat für die Domain aktivieren!)
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# Sicherheits-Header
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "DENY"
+Header always set Referrer-Policy "no-referrer"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+<FilesMatch "\.(html|js|css|webmanifest)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>
+
+# Interne Dateien nie ausliefern
+<FilesMatch "\.(md|txt|log|json|bak|sh|bat|example)$">
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Deny from all
+</IfModule>
+</FilesMatch>
