@@ -21,6 +21,8 @@ return array(
     /* ---- Anzeige ---- */
     'appName' => 'Digitaler Essensplan',
     'locations' => array('Kley', 'Oespel'),
+    // Pro Standort gesperrte Gerichtsnummern (1 = Gericht 1 / Normal, 2 = Gericht 2 / Vegetarisch)
+    'blockedDishesByLocation' => array('Kley' => array(2)),
     'menuNames' => array('Normal', 'Vegetarisch'),         // Gericht 1 / Gericht 2
     'meatDays' => array('Montag', 'Donnerstag'),           // Tage, an denen Gericht 1 als "Fleisch" markiert wird
 

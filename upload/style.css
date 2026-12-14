@@ -257,6 +257,8 @@ input.num{font-family:ui-monospace,Consolas,monospace;font-size:1.3rem;letter-sp
 .dish .picked{color:var(--blue);font-weight:700;white-space:nowrap}
 :root[data-theme="dark"] .dish .picked{color:#5ec2f0}
 .dish .picked .ico{width:14px;height:14px}
+.dish-note{font-size:.68rem;font-weight:700;color:#92400e;background:#fef3c7;border-radius:99px;padding:1px 7px;white-space:nowrap}
+:root[data-theme="dark"] .dish-note{color:#fde68a;background:#3a2b0d}
 .dish .t{display:block;font-weight:700;margin-top:3px;font-size:.95rem}
 .dish .d,.dish .a{display:block;font-size:.77rem;color:var(--muted);margin-top:2px}
 
@@ -264,6 +266,8 @@ input.num{font-family:ui-monospace,Consolas,monospace;font-size:1.3rem;letter-sp
 .orts .lab{font-size:.78rem;font-weight:700;color:var(--label)}
 .ort{flex:1 1 100px;min-height:42px;padding:7px 12px;border:2px solid var(--input-border);background:var(--surface);color:var(--text);border-radius:8px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:background-color .12s,border-color .12s}
 .ort.sel{background:var(--blue);border-color:var(--blue);color:#fff}.ort[disabled]{cursor:default}
+.ort.off{opacity:.48;cursor:not-allowed;border-style:dashed;background:var(--nofood-bg);color:var(--muted)}
+.ort-sub{display:block;font-size:.66rem;font-weight:600;line-height:1.15;margin-top:1px}
 .nofood{padding:12px;background:var(--nofood-bg);border-radius:8px;color:var(--muted);font-size:.86rem}
 
 .savebar{

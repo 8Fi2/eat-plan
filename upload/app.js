@@ -192,6 +192,11 @@ A.FORM.pw = async f => {
 /* ---------------------------------------------------------------- Teilnehmer: Folgewoche melden (Handy-optimiert) */
 let U = null;
 const emptyDays = () => S().weekdays.map(() => ({ g: 0, ort: '' }));
+const blockedAt = (g, ort) => {
+    const m = S().blockedDishesByLocation;
+    return !!(g && ort && m && Array.isArray(m[ort]) && m[ort].includes(+g));
+};
+const blockedOrts = g => S().locations.filter(o => blockedAt(g, o));
 async function userDash() {
     render('<div class="card"><p class="muted center">Lade …</p></div>');
     const [r, ok] = await Promise.all([api('/api/my'), A.loadPublic()]);
@@ -225,10 +230,16 @@ function uRender() {
     }
     h += '<div class="days">' + plan.days.map((day, i) => {
         const d = days[i], none = day.dishes.every(x => !x.title);
-        const body = none ? '<div class="nofood">Kein Mittagessen (z. B. Feiertag)</div>' : '<div class="dishes">' + day.dishes.map((x, gi) => !x.title ? '' :
-            `<button class="dish${d.g === gi + 1 ? ' sel' : ''}" ${edit ? `data-act="uPick" data-a="${i}" data-b="${gi + 1}"` : 'disabled'} aria-pressed="${d.g === gi + 1}"><span class="k"><span>${esc(A.gname(day.day, gi))}</span>${d.g === gi + 1 ? `<span class="picked">${A.ico('check')} gewählt</span>` : ''}</span><span class="t">${esc(x.title)}</span>${x.desc ? `<span class="d">${esc(x.desc)}</span>` : ''}${x.allergens && x.allergens.length ? `<span class="a">${esc(A.allergenText(x.allergens))}</span>` : ''}</button>`).join('') + '</div>';
-        const ort = d.g ? `<div class="orts"><span class="lab">Ort:</span>${S().locations.map(o => `<button class="ort${d.ort === o ? ' sel' : ''}" ${edit ? `data-act="uOrt" data-a="${i}" data-b="${esc(o)}"` : 'disabled'} aria-pressed="${d.ort === o}">${esc(o)}</button>`).join('')}</div>` : '';
-        return `<div class="day${d.g && !d.ort && U.msg.startsWith('err') ? ' bad' : ''}"><h4>${esc(day.day)}, ${fmtDate(shift(week, i))}</h4>${body}${ort}</div>`;
+        const body = none ? '<div class="nofood">Kein Mittagessen (z. B. Feiertag)</div>' : '<div class="dishes">' + day.dishes.map((x, gi) => {
+            if (!x.title) return '';
+            const bOrts = blockedOrts(gi + 1);
+            return `<button class="dish${d.g === gi + 1 ? ' sel' : ''}" ${edit ? `data-act="uPick" data-a="${i}" data-b="${gi + 1}"` : 'disabled'} aria-pressed="${d.g === gi + 1}"><span class="k"><span>${esc(A.gname(day.day, gi))}</span>${d.g === gi + 1 ? `<span class="picked">${A.ico('check')} gewählt</span>` : (bOrts.length ? `<span class="dish-note">nicht in ${esc(bOrts.join(', '))}</span>` : '')}</span><span class="t">${esc(x.title)}</span>${x.desc ? `<span class="d">${esc(x.desc)}</span>` : ''}${x.allergens && x.allergens.length ? `<span class="a">${esc(A.allergenText(x.allergens))}</span>` : ''}</button>`;
+        }).join('') + '</div>';
+        const ort = d.g ? `<div class="orts"><span class="lab">Ort:</span>${S().locations.map(o => {
+            const off = blockedAt(d.g, o), dis = !edit || off;
+            return `<button class="ort${d.ort === o ? ' sel' : ''}${off ? ' off' : ''}" ${dis ? 'disabled' : `data-act="uOrt" data-a="${i}" data-b="${esc(o)}"`} aria-pressed="${d.ort === o}"${off ? ` title="${esc(MN()[d.g - 1] || 'Dieses Gericht')} ist in ${esc(o)} nicht wählbar"` : ''}>${esc(o)}${off ? '<span class="ort-sub">nicht wählbar</span>' : ''}</button>`;
+        }).join('')}</div>` : '';
+        return `<div class="day${d.g && (!d.ort || blockedAt(d.g, d.ort)) && U.msg.startsWith('err') ? ' bad' : ''}"><h4>${esc(day.day)}, ${fmtDate(shift(week, i))}</h4>${body}${ort}</div>`;
     }).join('') + '</div>';
     if (edit) {
         const n = days.filter(d => d.g).length;
@@ -238,13 +249,24 @@ function uRender() {
 }
 Object.assign(A.ACT, {
     uTab: t => { U.tab = t; U.msg = ''; uRender(); },
-    uPick: (i, g) => { const d = U.days[+i]; d.g = d.g === +g ? 0 : +g; if (!d.g) d.ort = ''; U.msg = ''; uRender(); },
-    uOrt: (i, o) => { U.days[+i].ort = o; U.msg = ''; uRender(); },
-    uOrtAll: o => { U.days.forEach(d => { if (d.g) d.ort = o; }); U.msg = ''; uRender(); },
+    uPick: (i, g) => { const d = U.days[+i]; d.g = d.g === +g ? 0 : +g; if (!d.g || blockedAt(d.g, d.ort)) d.ort = ''; U.msg = ''; uRender(); },
+    uOrt: (i, o) => { const d = U.days[+i]; if (blockedAt(d.g, o)) return; d.ort = o; U.msg = ''; uRender(); },
+    uOrtAll: o => {
+        let skipped = false;
+        U.days.forEach(d => {
+            if (!d.g) return;
+            if (blockedAt(d.g, o)) { skipped = true; if (d.ort === o) d.ort = ''; }
+            else d.ort = o;
+        });
+        U.msg = skipped ? `err:Bei der vegetarischen Option ist ${o} nicht wählbar – bitte dort einen anderen Ort wählen.` : '';
+        uRender();
+    },
     uNone: async () => { if (U.days.some(d => d.g) && !(await A.ask('Alle gewählten Gerichte dieser Woche entfernen und als „nimmt nicht teil“ speichern?', 'Ja, abmelden'))) return; U.days = emptyDays(); A.ACT.uSave(); },
     uSave: async () => {
         const miss = U.days.findIndex(d => d.g && !d.ort);
         if (miss >= 0) { U.msg = `err:Bitte für ${S().weekdays[miss]} den Ort wählen.`; return uRender(); }
+        const bad = U.days.findIndex(d => d.g && blockedAt(d.g, d.ort));
+        if (bad >= 0) { U.msg = `err:Für ${S().weekdays[bad]} ist diese Kombination aus Gericht und Ort nicht wählbar.`; return uRender(); }
         const r = await api('/api/my', { method: 'PUT', body: { week: U.state.week, days: U.days } });
         if (r.ok) U.saved = true;
         U.msg = r.ok ? `ok:Gespeichert! Änderungen sind bis ${U.state.deadline} möglich.` : 'err:' + (r.error || 'Fehler beim Speichern.');
