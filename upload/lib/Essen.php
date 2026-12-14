@@ -35,7 +35,7 @@ class Essen
             'weekdays' => array('Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'),
             'minPasswordLength' => 8, 'logRetentionDays' => 14, 'liveRefreshSeconds' => 20,
             'kdf' => array('iterations' => 600000, 'saltBytes' => 16),
-            'locations' => array('Kley', 'Oespel'), 'departments' => array(),
+            'locations' => array('Kley', 'Oespel'), 'blockedDishesByLocation' => array('Kley' => array(2)), 'departments' => array(),
             'meatDays' => array('Montag', 'Donnerstag'), 'menuNames' => array('Normal', 'Vegetarisch'),
             'timezone' => 'Europe/Berlin', 'registration' => array('weekday' => 5, 'time' => '12:00', 'lock' => true),
             'meldungRetentionWeeks' => 8, 'backupKeepDays' => 14, 'departmentTargets' => array(),
@@ -208,10 +208,17 @@ class Essen
     {
         $s = $this->S;
         $o = array();
-        foreach (array('appName', 'organization', 'weekdays', 'minPasswordLength', 'liveRefreshSeconds', 'locations', 'departments', 'meatDays', 'menuNames', 'timezone', 'registration', 'publicUrl') as $k) {
+        foreach (array('appName', 'organization', 'weekdays', 'minPasswordLength', 'liveRefreshSeconds', 'locations', 'blockedDishesByLocation', 'departments', 'meatDays', 'menuNames', 'timezone', 'registration', 'publicUrl') as $k) {
             $o[$k] = $s[$k];
         }
         foreach (array('weekdays', 'locations', 'departments', 'meatDays', 'menuNames') as $k) { $o[$k] = array_values($o[$k]); }
+        $bd = array();
+        if (isset($o['blockedDishesByLocation']) && is_array($o['blockedDishesByLocation'])) {
+            foreach ($o['blockedDishesByLocation'] as $loc => $nums) {
+                if (is_string($loc) && is_array($nums)) { $bd[$loc] = array_values(array_map('intval', $nums)); }
+            }
+        }
+        $o['blockedDishesByLocation'] = (object)$bd;
         if (empty($o['publicUrl'])) { $o['publicUrl'] = null; }
         return $o;
     }
@@ -975,6 +982,14 @@ class Essen
         return null;
     }
 
+    private function isDishAllowedAt($g, $ort)
+    {
+        if (!$g || $ort === '') { return true; }
+        $map = (isset($this->S['blockedDishesByLocation']) && is_array($this->S['blockedDishesByLocation'])) ? $this->S['blockedDishesByLocation'] : array();
+        if (!isset($map[$ort]) || !is_array($map[$ort])) { return true; }
+        return !in_array((int)$g, array_map('intval', $map[$ort]), true);
+    }
+
     private function rMyPut($req)
     {
         $a = $this->need($req, array('user'));
@@ -995,6 +1010,10 @@ class Essen
                 $dish = isset($plan['days'][$i]['dishes'][$g - 1]) ? $plan['days'][$i]['dishes'][$g - 1] : null;
                 if (!$dish || $dish['title'] === '') { throw new EssenHttp(400, 'Für ' . $names[$i] . ' gibt es kein Gericht ' . $g . '.'); }
                 if ($ort === '') { throw new EssenHttp(400, 'Bitte bei jedem gewählten Gericht den Ort angeben.'); }
+                if (!$this->isDishAllowedAt($g, $ort)) {
+                    $mn = isset($this->S['menuNames'][$g - 1]) ? $this->S['menuNames'][$g - 1] : ('Gericht ' . $g);
+                    throw new EssenHttp(400, 'Für ' . $names[$i] . ': Am Standort ' . $ort . ' ist Gericht ' . $g . ' (' . $mn . ') nicht wählbar.');
+                }
             }
             $days[] = array('g' => $g, 'ort' => $g ? $ort : '');
         }
